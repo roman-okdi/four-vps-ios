@@ -22,12 +22,14 @@ permissions:
 jobs:
   release-on-pr:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Check if library sources changed
         id: changes
@@ -45,28 +47,77 @@ jobs:
             echo "should_release=false" >> "${GITHUB_OUTPUT}"
           fi
 
-      - name: Compute next version and create GitHub Release
+      - name: Run Swift Package tests
+        if: steps.changes.outputs.should_release == 'true'
+        run: swift test
+
+      - name: Determine next SemVer version via swift-api-digester
+        id: version
         if: steps.changes.outputs.should_release == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           LATEST_TAG=$(git tag --list '[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)
+          REPORT_FILE="${RUNNER_TEMP}/api-breakages.txt"
+          : > "${REPORT_FILE}"
+
           if [ -z "${LATEST_TAG}" ]; then
             NEXT_VERSION="0.0.1"
+            BUMP="initial"
+            SOURCE="initial release"
           else
+            if [[ ",${PR_LABELS}," == *",major,"* ]]; then
+              BUMP="major"
+              SOURCE="PR label override"
+            elif [[ ",${PR_LABELS}," == *",minor,"* ]]; then
+              BUMP="minor"
+              SOURCE="PR label override"
+            elif [[ ",${PR_LABELS}," == *",patch,"* ]]; then
+              BUMP="patch"
+              SOURCE="PR label override"
+            else
+              BUMP="$(REPORT_FILE="${REPORT_FILE}" bash .github/scripts/detect-semver-bump.sh "${LATEST_TAG}" "${MERGE_SHA}" FourVPS)"
+              SOURCE="swift-api-digester"
+            fi
+
             BASE="${LATEST_TAG%%-*}"
             IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE}"
-            if [[ ",${PR_LABELS}," == *",major,"* ]]; then
-              NEXT_VERSION="$((MAJOR + 1)).0.0"
-            elif [[ ",${PR_LABELS}," == *",minor,"* ]]; then
-              NEXT_VERSION="${MAJOR}.$((MINOR + 1)).0"
-            else
-              NEXT_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
-            fi
+            case "${BUMP}" in
+              major) NEXT_VERSION="$((MAJOR + 1)).0.0" ;;
+              minor) NEXT_VERSION="${MAJOR}.$((MINOR + 1)).0" ;;
+              patch) NEXT_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))" ;;
+              *)
+                echo "Unexpected bump type: ${BUMP}" >&2
+                exit 1
+                ;;
+            esac
           fi
 
+          echo "next_version=${NEXT_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "bump=${BUMP}" >> "${GITHUB_OUTPUT}"
+
+          {
+            echo "### Release ${NEXT_VERSION}"
+            echo ""
+            echo "- **Previous tag:** \`${LATEST_TAG:-none}\`"
+            echo "- **Bump:** \`${BUMP}\` (${SOURCE})"
+            if [ -s "${REPORT_FILE}" ]; then
+              echo ""
+              echo "#### Detected API breaking changes"
+              echo '```'
+              cat "${REPORT_FILE}"
+              echo '```'
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Create GitHub Release
+        if: steps.changes.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEXT_VERSION: ${{ steps.version.outputs.next_version }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
           echo "Creating release ${NEXT_VERSION} at ${MERGE_SHA}"
           gh release create "${NEXT_VERSION}" \
             --repo "${GITHUB_REPOSITORY}" \
@@ -76,7 +127,7 @@ jobs:
 
   release-on-tag:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Create GitHub Release for tag
         env:
@@ -93,7 +144,7 @@ jobs:
 
   release-manual:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Create manual GitHub Release
         env:
