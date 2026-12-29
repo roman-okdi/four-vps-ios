@@ -7,8 +7,22 @@ Swift client for the [4VPS](https://4vps.su) API.
 
 ## Installation
 
+### Swift Package Manager
+
 ```swift
-.package(url: "https://github.com/roman-okdi/four-vps-ios.git", branch: "main")
+.package(url: "https://github.com/roman-okdi/four-vps-ios.git", from: "0.0.1")
+```
+
+### CocoaPods
+
+```ruby
+pod 'FourVPS', '~> 0.0.1'
+```
+
+Or directly from GitHub:
+
+```ruby
+pod 'FourVPS', :git => 'https://github.com/roman-okdi/four-vps-ios.git', :tag => '0.0.1'
 ```
 
 ## Usage
@@ -42,3 +56,9 @@ do {
 - **Log**: outgoing requests, raw JSON responses and errors from the current session, kept in memory only
 
 The app works with your real account. Actions that charge the balance, interrupt or delete something ask for confirmation.
+
+## Releasing
+
+1. Update `s.version` in `FourVPS.podspec` and commit.
+2. Create and push a matching semver tag (for example, `git tag 0.0.1 && git push origin 0.0.1`).
+3. GitHub Actions (`.github/workflows/release.yml`) verifies the version, runs `swift test`, lints the podspec, creates a GitHub Release, and pushes to CocoaPods Trunk if the `COCOAPODS_TRUNK_TOKEN` repository secret is configured.
