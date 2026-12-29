@@ -47,8 +47,12 @@ The app works with your real account. Actions that charge the balance, interrupt
 
 ## Releasing
 
-Releases are automated via `.github/workflows/release.yml`:
+Releases are automated via `.github/workflows/release.yml` on `macos-15`:
 
-- Merging a PR into `main` that changes `Sources/` or `Package.swift` automatically bumps the version and creates a new git tag + GitHub Release (patch bump by default; add the `minor` or `major` label to the PR to bump minor/major).
+- Merging a PR into `main` that changes `Sources/` or `Package.swift` runs `swift test`, compares the public Swift API against the latest semver tag using `xcrun swift-api-digester` (`.github/scripts/detect-semver-bump.sh`), and creates a new git tag + GitHub Release:
+  - API breaking change → **major** bump
+  - Backwards-compatible public API addition/change → **minor** bump
+  - Internal/implementation change only → **patch** bump
+- You can override the detected bump (for example, for a behavioral breaking change) by adding a `major`, `minor`, or `patch` label to the PR.
 - PRs that only touch `Example/`, `README.md`, or workflow files do not trigger a release.
 - You can also trigger a release manually via **Actions → Release → Run workflow**.
