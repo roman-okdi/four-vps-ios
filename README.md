@@ -1,0 +1,44 @@
+# FourVPS
+
+Swift client for the [4VPS](https://4vps.su) API.
+
+- Swift 6, `async`/`await`, typed throws (`FetchError`)
+- iOS 16+ / macOS 12+
+
+## Installation
+
+```swift
+.package(url: "<repository-url>", branch: "main")
+```
+
+## Usage
+
+```swift
+import FourVPS
+
+let service = FourVPSService(apiKey: "<your API key>")
+
+do {
+    let balance = try await service.getBalance()
+    let dataCenters = try await service.getDataCenters()
+    let tariffs = try await service.getTariffs()
+
+    if let panel = try await service.getPanels().first,
+       let server = try await service.getServers(panelId: panel.id).first {
+        try await service.reboot(serverId: server.id)
+    }
+} catch .responseError(let error) {
+    // The API returned `"error": true`
+} catch {
+    print(error.localizedDescription)
+}
+```
+
+## Example app
+
+`Example/Example.xcodeproj` ("FourVPS Example") is a SwiftUI app for trying the API methods by hand. Enter your API key on the Settings tab; it is stored in the Keychain.
+
+- **API**: balance, messages and charges of the next 30 days; panel → its servers and data centers → managing a server or ordering a new one
+- **Log**: outgoing requests, raw JSON responses and errors from the current session, kept in memory only
+
+The app works with your real account. Actions that charge the balance, interrupt or delete something ask for confirmation.
