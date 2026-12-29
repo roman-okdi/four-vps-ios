@@ -28,13 +28,14 @@ jobs:
       - name: Run Swift Package tests
         run: swift test
 
+      - name: Set up Ruby and Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
       - name: Lint CocoaPods spec
-        run: |
-          if command -v pod >/dev/null 2>&1; then
-            pod lib lint FourVPS.podspec --quick
-          else
-            echo "CocoaPods is not installed on this runner; skipping pod lib lint."
-          fi
+        run: bundle exec pod lib lint FourVPS.podspec --quick
 
       - name: Create GitHub Release
         env:
@@ -49,7 +50,7 @@ jobs:
           COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
         run: |
           if [ -n "$COCOAPODS_TRUNK_TOKEN" ]; then
-            pod trunk push FourVPS.podspec
+            bundle exec pod trunk push FourVPS.podspec
           else
             echo "COCOAPODS_TRUNK_TOKEN secret is not configured; skipping CocoaPods Trunk push."
           fi

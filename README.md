@@ -59,6 +59,15 @@ The app works with your real account. Actions that charge the balance, interrupt
 
 ## Releasing
 
+Local CocoaPods commands are managed via Bundler (`bundle install`):
+
+```bash
+bundle install
+bundle exec pod lib lint FourVPS.podspec
+```
+
+To release a new version:
+
 1. Update `s.version` in `FourVPS.podspec` and commit.
 2. Create and push a matching semver tag (for example, `git tag 0.0.1 && git push origin 0.0.1`).
-3. GitHub Actions (`.github/workflows/release.yml`) verifies the version, runs `swift test`, lints the podspec, creates a GitHub Release, and pushes to CocoaPods Trunk if the `COCOAPODS_TRUNK_TOKEN` repository secret is configured.
+3. GitHub Actions (`.github/workflows/release.yml`) verifies the version, runs `swift test`, lints the podspec, creates a GitHub Release, and pushes to CocoaPods Trunk if the `COCOAPODS_TRUNK_TOKEN` repository secret is configured (or run `bundle exec pod trunk push FourVPS.podspec` locally).
