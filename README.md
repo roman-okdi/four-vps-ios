@@ -7,22 +7,10 @@ Swift client for the [4VPS](https://4vps.su) API.
 
 ## Installation
 
-### Swift Package Manager
+Add the package via Swift Package Manager:
 
 ```swift
 .package(url: "https://github.com/roman-okdi/four-vps-ios.git", from: "0.0.1")
-```
-
-### CocoaPods
-
-```ruby
-pod 'FourVPS', '~> 0.0.1'
-```
-
-Or directly from GitHub:
-
-```ruby
-pod 'FourVPS', :git => 'https://github.com/roman-okdi/four-vps-ios.git', :tag => '0.0.1'
 ```
 
 ## Usage
@@ -59,15 +47,8 @@ The app works with your real account. Actions that charge the balance, interrupt
 
 ## Releasing
 
-Local CocoaPods commands are managed via Bundler (`bundle install`):
+Releases are automated via `.github/workflows/release.yml`:
 
-```bash
-bundle install
-bundle exec pod lib lint FourVPS.podspec
-```
-
-To release a new version:
-
-1. Update `s.version` in `FourVPS.podspec` and commit.
-2. Create and push a matching semver tag (for example, `git tag 0.0.1 && git push origin 0.0.1`).
-3. GitHub Actions (`.github/workflows/release.yml`) verifies the version, runs `swift test`, lints the podspec, creates a GitHub Release, and pushes to CocoaPods Trunk if the `COCOAPODS_TRUNK_TOKEN` repository secret is configured (or run `bundle exec pod trunk push FourVPS.podspec` locally).
+- Merging a PR into `main` that changes `Sources/` or `Package.swift` automatically bumps the version and creates a new git tag + GitHub Release (patch bump by default; add the `minor` or `major` label to the PR to bump minor/major).
+- PRs that only touch `Example/`, `README.md`, or workflow files do not trigger a release.
+- You can also trigger a release manually via **Actions → Release → Run workflow**.
