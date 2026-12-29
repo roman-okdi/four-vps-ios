@@ -77,6 +77,16 @@ final class LogStore {
             return String(decoding: data, as: UTF8.self)
         }
 
+        /// Short prefix of the response body so the list row does not lay out megabytes of text.
+        static func bodyPreview(from body: String) -> String {
+            let lines = body.split(separator: "\n", maxSplits: 4, omittingEmptySubsequences: false)
+            let sample = lines.prefix(4).joined(separator: "\n")
+            if sample.count > 500 {
+                return String(sample.prefix(500)) + "…"
+            }
+            return sample
+        }
+
         var durationText: String? {
             guard let duration else { return nil }
             if duration < 1 {

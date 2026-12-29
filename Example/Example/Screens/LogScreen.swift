@@ -92,6 +92,7 @@ private struct LogEntryScreen: View {
 
     @ViewBuilder
     private func content(for entry: LogStore.Entry) -> some View {
+        let responseBody = entry.prettyResponseBody
         List {
             if let error = entry.error {
                 Section("Error") {
@@ -143,10 +144,20 @@ private struct LogEntryScreen: View {
             if let response = entry.response {
                 Section("Response") {
                     LabeledContent("Status", value: "\(response.statusCode)")
-                    if let body = entry.prettyResponseBody, !body.isEmpty {
-                        Text(body)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
+                    if let body = responseBody, !body.isEmpty {
+                        NavigationLink {
+                            ResponseBodyScreen(title: entry.displayPath, bodyText: body)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Body")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(LogStore.Entry.bodyPreview(from: body))
+                                    .font(.caption.monospaced())
+                                    .lineLimit(3)
+                                    .truncationMode(.tail)
+                            }
+                        }
                     } else {
                         Text("Empty body")
                             .font(.caption)
@@ -165,7 +176,7 @@ private struct LogEntryScreen: View {
         }
         .navigationTitle(entry.displayPath)
         .toolbar {
-            if let responseBody = entry.prettyResponseBody, !responseBody.isEmpty {
+            if let responseBody, !responseBody.isEmpty {
                 Menu("Copy", systemImage: "doc.on.doc") {
                     Button("Copy full log") {
                         UIPasteboard.general.string = entry.formattedSummary
@@ -178,6 +189,29 @@ private struct LogEntryScreen: View {
                 Button("Copy", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = entry.formattedSummary
                 }
+            }
+        }
+    }
+}
+
+private struct ResponseBodyScreen: View {
+
+    let title: String
+    let bodyText: String
+
+    var body: some View {
+        ScrollView {
+            Text(bodyText)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("Copy", systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = bodyText
             }
         }
     }

@@ -8,7 +8,7 @@ Swift client for the [4VPS](https://4vps.su) API.
 ## Installation
 
 ```swift
-.package(url: "<repository-url>", branch: "main")
+.package(url: "https://github.com/roman-okdi/four-vps-ios.git", branch: "main")
 ```
 
 ## Usage
